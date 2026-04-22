@@ -1,0 +1,10 @@
+{
+  "name": "reygent-skills",
+  "version": "1.0.0",
+  "description": "Community skills for the Reygent AI agent CLI",
+  "type": "module",
+  "scripts": {
+    "validate": "node scripts/validate.mjs"
+  },
+  "license": "MIT"
+}
