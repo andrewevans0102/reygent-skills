@@ -10,7 +10,7 @@
  */
 
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { join, basename, resolve, dirname } from "node:path";
+import { join, basename, resolve, dirname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -30,17 +30,26 @@ const IGNORED_DIRS = new Set(["node_modules", ".git", "scripts", "docs", "assets
 
 function parseFrontmatter(content) {
   const trimmed = content.trim();
-  if (!trimmed.startsWith("---")) {
+  const lines = trimmed.split(/\r?\n/);
+
+  if (lines.length === 0 || lines[0] !== "---") {
     return { error: "SKILL.md must start with YAML frontmatter (---)" };
   }
 
-  const endIndex = trimmed.indexOf("---", 3);
-  if (endIndex === -1) {
+  let endLineIndex = -1;
+  for (let i = 1; i < lines.length; i++) {
+    if (lines[i] === "---") {
+      endLineIndex = i;
+      break;
+    }
+  }
+
+  if (endLineIndex === -1) {
     return { error: "SKILL.md frontmatter missing closing ---" };
   }
 
-  const yamlStr = trimmed.slice(3, endIndex).trim();
-  const body = trimmed.slice(endIndex + 3).trim();
+  const yamlStr = lines.slice(1, endLineIndex).join("\n").trim();
+  const body = lines.slice(endLineIndex + 1).join("\n").trim();
 
   try {
     const frontmatter = parseSimpleYaml(yamlStr);
@@ -91,6 +100,8 @@ function parseSimpleYaml(str) {
         continue;
       }
     }
+
+    throw new Error(`Unrecognized YAML at line ${i + 1}: "${trimmedLine}"`);
   }
 
   return result;
@@ -283,7 +294,15 @@ console.log("Spec: https://agentskills.io/specification\n");
 
 let skillDirs;
 if (specificSkill) {
-  const skillPath = join(rootDir, specificSkill);
+  if (isAbsolute(specificSkill) || specificSkill.includes("..")) {
+    console.error(`Error: skill name must be a simple directory name (no absolute paths or "..")`);
+    process.exit(1);
+  }
+  const skillPath = resolve(rootDir, specificSkill);
+  if (!skillPath.startsWith(rootDir)) {
+    console.error(`Error: skill path must be within the repository`);
+    process.exit(1);
+  }
   if (!existsSync(skillPath)) {
     console.error(`Error: skill directory "${specificSkill}" not found`);
     process.exit(1);
