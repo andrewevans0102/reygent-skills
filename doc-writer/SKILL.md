@@ -6,10 +6,7 @@ metadata:
   role: skill
   author: reygent
   version: "1.0.0"
-allowed-tools:
-  - read
-  - write
-  - bash
+allowed-tools: read write bash
 ---
 
 # Doc Writer

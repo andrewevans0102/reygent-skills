@@ -6,9 +6,7 @@ metadata:
   role: skill
   author: reygent
   version: "1.0.0"
-allowed-tools:
-  - read
-  - bash
+allowed-tools: read bash
 ---
 
 # Code Reviewer
